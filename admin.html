@@ -1201,10 +1201,16 @@
               <div class="order-card-meta">
                 <span class="code-chip">${esc(o.code)}</span>
               </div>
-              <span class="status-pill ${status}">
-                <span class="pill-dot"></span>
-                ${esc(STATUS_LABEL[status][lang] || STATUS_LABEL[status].en)}
-              </span>
+              <div style="display:flex;gap:0.35rem;flex-wrap:wrap;justify-content:flex-end;">
+                <span class="status-pill ${status}">
+                  <span class="pill-dot"></span>
+                  ${esc(STATUS_LABEL[status][lang] || STATUS_LABEL[status].en)}
+                </span>
+                ${o.confirmed ? `<span class="status-pill confirmed">
+                  <span class="pill-dot"></span>
+                  ${esc(CONFIRMED_LABEL[lang] || CONFIRMED_LABEL.en)}
+                </span>` : ''}
+              </div>
             </div>
             <div>
               <div class="order-card-when" data-ltr>${esc(when)}</div>
@@ -1215,6 +1221,9 @@
             <div class="order-card-bar">
               <span class="order-card-total" data-ltr>${svcs.length ? BP3.formatPrice(orderTotal(o)) : '—'}</span>
               <div class="row-actions">
+                ${o.confirmed ? '' : `<button class="icon-btn confirm" data-confirm="${esc(o.code)}" aria-label="${esc(lang === 'ar' ? 'تأكيد' : 'Confirm')}" title="${esc(lang === 'ar' ? 'تأكيد الحجز' : 'Confirm booking')}">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 8.5 L6.5 12 L13 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>`}
                 <button class="icon-btn" data-view="${esc(o.code)}" aria-label="${esc(lang === 'ar' ? 'عرض' : 'View')}">
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M1.5 8 C3.5 4 12.5 4 14.5 8 C12.5 12 3.5 12 1.5 8 Z" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.3"/></svg>
                 </button>
@@ -1229,6 +1238,9 @@
         document.querySelectorAll('[data-delete]').forEach(function (btn) {
           btn.addEventListener('click', function () { removeOrder(btn.getAttribute('data-delete')); });
         });
+        document.querySelectorAll('[data-confirm]').forEach(function (btn) {
+          btn.addEventListener('click', function () { confirmOrder(btn.getAttribute('data-confirm')); });
+        });
         document.querySelectorAll('[data-view]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             const code = btn.getAttribute('data-view');
@@ -1238,6 +1250,15 @@
             alert((lang === 'ar' ? 'حجز ' : 'Reservation ') + code + '\n\n' + nameFor(o) + ' · ' + (o.phone || '') + '\n' + fmtDate(o.dateIso) + ' · ' + BP3.formatTime12(o.hour, 0) + '\n' + svcList + ' · ' + BP3.L(BP3.findBarber(o.barberId)?.name || '') + '\n' + BP3.formatPrice(orderTotal(o)));
           });
         });
+      }
+
+      function confirmOrder(code) {
+        const o = orders.find(function (x) { return x.code === code; });
+        if (!o || o.confirmed) return;
+        o.confirmed = true;
+        o.confirmedAt = new Date().toISOString();
+        saveOrders(orders);
+        render();
       }
 
       function removeOrder(code) {
